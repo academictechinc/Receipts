@@ -1,0 +1,773 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Job receipts</title>
+<meta name="theme-color" content="#1E5A3C">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Receipts">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<link rel="manifest" href="./manifest.webmanifest">
+<link rel="icon" type="image/png" href="./icon-192.png">
+<link rel="apple-touch-icon" href="./apple-touch-icon.png">
+
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;500;600&family=Zilla+Slab:wght@500;700&display=swap">
+<style>
+:root{
+  --paper:#E3EDDF; --sheet:#F6FAF3; --ink:#17281E; --ink2:#506A58; --rule:#BDD1BF;
+  --green:#1E5A3C; --on-green:#F4F9F1; --stamp:#B3301D; --stampbg:rgba(179,48,29,.07);
+  --margin:#D8786B; --backdrop:rgba(10,20,14,.45);
+  color-scheme:light;
+  box-sizing:border-box;
+  padding-top:env(safe-area-inset-top,0px);
+  padding-bottom:env(safe-area-inset-bottom,0px);
+}
+@media (prefers-color-scheme:dark){
+  :root:not([data-theme="light"]){
+    --paper:#111B15; --sheet:#1A2820; --ink:#E4EFE6; --ink2:#9CB4A4; --rule:#2E4336;
+    --green:#74CC9B; --on-green:#0E1A12; --stamp:#F28D7B; --stampbg:rgba(242,141,123,.12);
+    --margin:#7E3B34; --backdrop:rgba(0,0,0,.6); color-scheme:dark;
+  }
+}
+:root[data-theme="dark"]{
+  --paper:#111B15; --sheet:#1A2820; --ink:#E4EFE6; --ink2:#9CB4A4; --rule:#2E4336;
+  --green:#74CC9B; --on-green:#0E1A12; --stamp:#F28D7B; --stampbg:rgba(242,141,123,.12);
+  --margin:#7E3B34; --backdrop:rgba(0,0,0,.6); color-scheme:dark;
+}
+*,*::before,*::after{box-sizing:border-box}
+[hidden]{display:none!important}
+html{scroll-padding-top:env(safe-area-inset-top,0px);height:100%}
+body{margin:0;min-height:100%;background:var(--paper);color:var(--ink);
+  font:500 16px/1.4 Barlow,system-ui,-apple-system,"Segoe UI",sans-serif;-webkit-text-size-adjust:100%}
+body.lock{overflow:hidden}
+button{font:inherit;color:inherit;cursor:pointer;-webkit-tap-highlight-color:transparent}
+button:focus-visible,input:focus-visible,textarea:focus-visible,select:focus-visible{outline:3px solid var(--green);outline-offset:2px}
+.slab{font-family:"Zilla Slab",Rockwell,"Roboto Slab",Georgia,serif}
+
+.wrap{max-width:560px;margin:0 auto;padding:16px 14px 170px}
+.top{display:flex;align-items:flex-end;justify-content:space-between;gap:12px;margin-bottom:14px}
+.brand{margin:0;font:700 30px/1 "Zilla Slab",Rockwell,Georgia,serif;letter-spacing:-.01em}
+.tabs{display:flex;gap:2px}
+.tab{border:0;background:none;color:var(--ink2);font-weight:600;font-size:16px;padding:10px 12px;border-bottom:3px solid transparent}
+.tab[aria-selected="true"]{color:var(--ink);border-bottom-color:var(--green)}
+
+.search{display:flex;align-items:center;gap:8px;background:var(--sheet);border:1px solid var(--rule);border-radius:10px;padding:0 12px;margin-bottom:14px;color:var(--ink2)}
+.search:focus-within{border-color:var(--green)}
+.search input{flex:1;min-width:0;border:0;background:none;font:inherit;font-size:16px;color:var(--ink);padding:11px 0;outline:none}
+
+.monthnav{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:6px}
+.monthnav h2{margin:0;font:700 24px/1.1 "Zilla Slab",Rockwell,Georgia,serif;text-align:center;flex:1}
+.mbtn{width:44px;height:44px;border-radius:50%;border:1px solid var(--rule);background:var(--sheet);display:grid;place-items:center}
+.sum{margin:0 0 12px;text-align:center;color:var(--ink2)}
+.sum strong{color:var(--ink);font:700 22px "Zilla Slab",Rockwell,Georgia,serif}
+.hint{margin:0 0 12px;color:var(--ink2);font-size:15px;text-align:center}
+.warn{margin:0 0 12px;padding:10px 12px;border:2px solid var(--stamp);border-radius:8px;color:var(--stamp);background:var(--stampbg)}
+
+.controls{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-bottom:12px}
+.seg{display:inline-flex;border:1px solid var(--rule);border-radius:10px;overflow:hidden;background:var(--sheet)}
+.seg button{border:0;background:none;padding:9px 13px;font-weight:600;font-size:15px;color:var(--ink2)}
+.seg button[aria-pressed="true"]{background:var(--green);color:var(--on-green)}
+.chip{border:1px solid var(--rule);background:var(--sheet);border-radius:10px;padding:9px 12px;font-weight:600;font-size:15px;color:var(--ink2)}
+.chip[aria-pressed="true"]{border-color:var(--stamp);color:var(--stamp);background:var(--stampbg)}
+.linkbtn{border:0;background:none;color:var(--green);font-weight:600;font-size:15px;padding:9px 6px;text-decoration:underline;text-underline-offset:3px}
+.push{margin-left:auto}
+
+.ledger{position:relative;background:var(--sheet);border:1px solid var(--rule);border-radius:6px;margin-bottom:18px;overflow:hidden}
+.ledger::before{content:"";position:absolute;top:0;bottom:0;left:72px;width:1px;background:var(--margin);box-shadow:3px 0 0 var(--margin);opacity:.7;pointer-events:none}
+.row{display:flex;align-items:center;border-bottom:1px solid var(--rule)}
+.row:last-child{border-bottom:0}
+.rowmain{flex:1;min-width:0;display:flex;align-items:center;text-align:left;background:none;border:0;padding:10px 0 10px 12px}
+.thumb{width:48px;height:58px;flex:none;object-fit:cover;border:2px solid var(--sheet);outline:1px solid var(--rule);background:var(--rule);transform:rotate(-1.5deg)}
+.mid{flex:1;min-width:0;margin-left:24px}
+.t1{font:700 18px/1.2 "Zilla Slab",Rockwell,Georgia,serif;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.t2{font-size:15px;color:var(--ink2);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.t3{display:flex;align-items:center;gap:10px;margin-top:3px;font-size:14px;color:var(--ink2)}
+.jobtag{font:700 15px "Zilla Slab",Rockwell,Georgia,serif;color:var(--green)}
+.stamp{display:inline-block;border:2px solid var(--stamp);color:var(--stamp);background:var(--stampbg);border-radius:4px;padding:0 7px;font:700 14px/1.35 "Zilla Slab",Rockwell,Georgia,serif;transform:rotate(-3deg)}
+.amt{margin-left:10px;font:700 18px "Zilla Slab",Rockwell,Georgia,serif;font-variant-numeric:tabular-nums;white-space:nowrap}
+.amt.none{font:500 14px Barlow,system-ui,sans-serif;color:var(--ink2)}
+.tick{width:52px;height:64px;flex:none;display:grid;place-items:center;background:none;border:0}
+.tick i{width:28px;height:28px;border-radius:50%;border:2px solid var(--ink2);display:grid;place-items:center;color:transparent}
+.tick[aria-pressed="true"] i{background:var(--green);border-color:var(--green);color:var(--on-green)}
+
+.ghead{display:flex;align-items:baseline;gap:10px;margin:4px 2px 6px}
+.ghead .gn{font:700 19px "Zilla Slab",Rockwell,Georgia,serif;color:var(--green)}
+.ghead .gd{color:var(--ink2);font-size:15px;flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ghead .gs{font:700 17px "Zilla Slab",Rockwell,Georgia,serif;font-variant-numeric:tabular-nums}
+
+.empty{padding:26px 8px;text-align:center;color:var(--ink2)}
+.empty h3{margin:0 0 8px;color:var(--ink);font:700 22px "Zilla Slab",Rockwell,Georgia,serif}
+.empty p{margin:0 0 10px}
+
+.jrow{display:flex;width:100%;align-items:center;gap:12px;text-align:left;background:none;border:0;border-bottom:1px solid var(--rule);padding:13px 14px;min-height:56px}
+.jrow:last-child{border-bottom:0}
+.jrow .jn{font:700 17px "Zilla Slab",Rockwell,Georgia,serif;color:var(--green);flex:none}
+.jrow .jd{flex:1;min-width:0;color:var(--ink2);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.jrow .jc{flex:none;color:var(--ink2);font-size:14px}
+
+.dock{position:fixed;left:0;right:0;bottom:0;padding:26px 14px calc(8px + env(safe-area-inset-bottom,0px));
+  background:linear-gradient(to top,var(--paper) 64%,transparent);display:flex;flex-direction:column;align-items:center;gap:2px;pointer-events:none}
+.dock>*{pointer-events:auto}
+.snap{display:flex;align-items:center;justify-content:center;gap:10px;width:100%;max-width:532px;min-height:62px;border:0;border-radius:14px;
+  background:var(--green);color:var(--on-green);font:700 22px "Zilla Slab",Rockwell,Georgia,serif;box-shadow:0 3px 0 rgba(0,0,0,.28)}
+.snap:active{transform:translateY(2px);box-shadow:0 1px 0 rgba(0,0,0,.28)}
+.photos{border:0;background:none;color:var(--ink2);font-weight:600;font-size:15px;padding:8px 14px;text-decoration:underline;text-underline-offset:3px}
+.vh{position:absolute;width:1px;height:1px;opacity:0;pointer-events:none}
+
+#host{position:fixed;inset:0;z-index:20}
+.backdrop{position:absolute;inset:0;background:var(--backdrop)}
+.panel{position:absolute;left:0;right:0;bottom:0;max-width:600px;margin:0 auto;max-height:92vh;max-height:92dvh;overflow:auto;
+  background:var(--sheet);border-radius:18px 18px 0 0;padding:16px 16px 0;animation:up .18s ease-out}
+@keyframes up{from{transform:translateY(24px);opacity:.4}to{transform:none;opacity:1}}
+.shead{display:flex;align-items:center;justify-content:space-between;margin-bottom:12px}
+.shead h3{margin:0;font:700 24px/1.1 "Zilla Slab",Rockwell,Georgia,serif}
+.x{width:44px;height:44px;border:0;background:none;font-size:30px;line-height:1;color:var(--ink2)}
+.pv{display:block;width:100%;height:112px;padding:0;border:1px solid var(--rule);border-radius:8px;overflow:hidden;background:var(--rule);margin-bottom:14px;position:relative}
+.pv img{width:100%;height:100%;object-fit:cover;object-position:top}
+.pv span{position:absolute;right:8px;bottom:8px;background:var(--sheet);border-radius:6px;padding:2px 8px;font-size:14px;font-weight:600}
+.field{display:block;margin-bottom:14px}
+.lab{display:block;margin-bottom:5px;font-weight:600;font-size:15px;color:var(--ink2)}
+.field input,.field textarea,.field select{width:100%;font:inherit;font-size:16px;color:var(--ink);background:var(--paper);border:1px solid var(--rule);border-radius:8px;padding:11px 12px;min-height:46px}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.actions{position:sticky;bottom:0;background:var(--sheet);padding:12px 0 calc(12px + env(safe-area-inset-bottom,0px));display:flex;gap:10px;border-top:1px solid var(--rule);margin-top:6px}
+.btn{flex:1;min-height:52px;border-radius:12px;border:2px solid var(--green);background:var(--green);color:var(--on-green);font:700 19px "Zilla Slab",Rockwell,Georgia,serif}
+.btn.ghost{background:none;color:var(--green)}
+.btn.danger{background:none;border-color:var(--stamp);color:var(--stamp)}
+.btn.armed{background:var(--stamp);color:var(--sheet)}
+.btn.sm{flex:none;padding:0 16px}
+.muted{color:var(--ink2);margin:0 0 12px}
+.dangerlink{display:block;margin:2px auto 14px;border:0;background:none;color:var(--stamp);font-weight:600;padding:10px;text-decoration:underline;text-underline-offset:3px}
+
+.pk-sel{display:flex;align-items:center;gap:12px;border:2px solid var(--green);border-radius:10px;padding:10px 12px;background:var(--paper)}
+.pk-num{font:700 20px "Zilla Slab",Rockwell,Georgia,serif;color:var(--green)}
+.pk-desc{flex:1;min-width:0;color:var(--ink2);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.pk-sel .linkbtn{margin-left:auto}
+.pk-in{width:100%;font:inherit;font-size:16px;color:var(--ink);background:var(--paper);border:1px solid var(--rule);border-radius:8px;padding:11px 12px;min-height:46px}
+.pk-lab{margin:10px 0 6px;font-size:15px;color:var(--ink2);font-weight:600}
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.jchip{border:1px solid var(--green);border-radius:8px;background:var(--paper);color:var(--green);padding:10px 13px;font:700 16px "Zilla Slab",Rockwell,Georgia,serif;min-height:44px}
+.pk-res{margin-top:8px;border:1px solid var(--rule);border-radius:8px;overflow:hidden}
+.pk-res:empty{display:none}
+.pk-res button{display:flex;width:100%;gap:10px;align-items:baseline;text-align:left;border:0;border-bottom:1px solid var(--rule);background:var(--paper);padding:12px;min-height:48px}
+.pk-res button:last-child{border-bottom:0}
+.pk-res b{font:700 16px "Zilla Slab",Rockwell,Georgia,serif;color:var(--green)}
+.pk-res small{color:var(--ink2);font-size:15px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.pk-help{margin:8px 0 0;color:var(--ink2);font-size:15px}
+
+textarea.big{width:100%;min-height:200px;font:inherit;font-size:16px;color:var(--ink);background:var(--paper);border:1px solid var(--rule);border-radius:8px;padding:11px 12px}
+textarea.out{font:14px/1.45 ui-monospace,Menlo,Consolas,monospace;min-height:240px;white-space:pre}
+
+#viewer{position:fixed;inset:0;z-index:40;background:rgba(0,0,0,.94);overflow:auto;padding-top:env(safe-area-inset-top,0px)}
+#viewer img{display:block;width:100%;height:auto}
+#viewer button{position:fixed;top:calc(10px + env(safe-area-inset-top,0px));right:10px;min-height:44px;padding:0 16px;border:0;border-radius:10px;background:var(--sheet);color:var(--ink);font-weight:700}
+
+#toast{position:fixed;left:50%;bottom:calc(120px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);z-index:50;max-width:88vw;
+  background:var(--ink);color:var(--paper);padding:10px 16px;border-radius:10px;font-weight:600;text-align:center}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header class="top">
+    <h1 class="brand">Job receipts</h1>
+    <nav class="tabs" role="tablist">
+      <button class="tab" role="tab" data-tab="receipts" aria-selected="true">Receipts</button>
+      <button class="tab" role="tab" data-tab="jobs" aria-selected="false">Jobs</button>
+    </nav>
+  </header>
+
+  <section id="vReceipts">
+    <label class="search">
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg>
+      <input id="q" type="search" placeholder="Search store, job or note" autocomplete="off" aria-label="Search receipts">
+    </label>
+    <div id="rDyn"></div>
+  </section>
+
+  <section id="vJobs" hidden>
+    <label class="search">
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg>
+      <input id="jq" type="search" placeholder="Search job numbers" autocomplete="off" aria-label="Search jobs">
+    </label>
+    <div id="jDyn"></div>
+  </section>
+</div>
+
+<div class="dock">
+  <button class="snap" data-act="snap">
+    <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 8h3l1.5-2h7L17 8h3a1 1 0 0 1 1 1v9a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V9a1 1 0 0 1 1-1z"/><circle cx="12" cy="13" r="3.5"/></svg>
+    Snap receipt
+  </button>
+  <button class="photos" data-act="lib">Use a photo I already took</button>
+</div>
+
+<input id="cam" class="vh" type="file" accept="image/*" capture="environment" tabindex="-1" aria-hidden="true">
+<input id="lib" class="vh" type="file" accept="image/*" tabindex="-1" aria-hidden="true">
+
+<div id="host" hidden>
+  <div class="backdrop" data-close></div>
+  <div class="panel" id="panel" role="dialog" aria-modal="true"></div>
+</div>
+<div id="viewer" hidden><button data-vclose>Close</button><img alt="Receipt photo, full size"></div>
+<div id="toast" role="status" hidden></div>
+
+<script>
+(() => {
+'use strict';
+const $ = (s, r = document) => r.querySelector(s);
+const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const money = n => (n == null || isNaN(n)) ? '' : n.toLocaleString('en-US', {style:'currency', currency:'USD'});
+const pad = n => String(n).padStart(2, '0');
+const todayStr = () => { const d = new Date(); return d.getFullYear() + '-' + pad(d.getMonth()+1) + '-' + pad(d.getDate()); };
+const monthOf = ds => ds.slice(0, 7);
+const monthLabel = mk => { const [y, m] = mk.split('-').map(Number); return new Date(y, m-1, 1).toLocaleDateString('en-US', {month:'long', year:'numeric'}); };
+const shiftMonth = (mk, d) => { let [y, m] = mk.split('-').map(Number); m += d; while (m < 1) { m += 12; y--; } while (m > 12) { m -= 12; y++; } return y + '-' + pad(m); };
+const shortDate = ds => { const [y, m, d] = ds.split('-').map(Number); return new Date(y, m-1, d).toLocaleDateString('en-US', {month:'short', day:'numeric'}); };
+const normJob = s => String(s || '').trim().toUpperCase().replace(/\s+/g, '');
+const plural = (n, a, b) => n === 1 ? a : b;
+
+const ICON = {
+  chevL: '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg>',
+  chevR: '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg>',
+  check: '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>'
+};
+
+/* ---------- storage (IndexedDB, with in-memory fallback) ---------- */
+let db = null;
+const S = {receipts: [], jobs: [], month: monthOf(todayStr()), tab: 'receipts', group: 'date', needs: false, q: '', jq: '', mem: false, dismiss: true};
+
+function openDB() {
+  return new Promise((res, rej) => {
+    try {
+      const rq = indexedDB.open('job-receipts', 1);
+      rq.onupgradeneeded = () => { const d = rq.result; d.createObjectStore('receipts', {keyPath:'id'}); d.createObjectStore('jobs', {keyPath:'number'}); };
+      rq.onsuccess = () => res(rq.result);
+      rq.onerror = () => rej(rq.error);
+      rq.onblocked = () => rej(new Error('blocked'));
+    } catch (e) { rej(e); }
+  });
+}
+const idbAll = name => new Promise((res, rej) => { const rq = db.transaction(name, 'readonly').objectStore(name).getAll(); rq.onsuccess = () => res(rq.result); rq.onerror = () => rej(rq.error); });
+const idbPut = (name, val) => S.mem ? Promise.resolve() : new Promise((res, rej) => { const tx = db.transaction(name, 'readwrite'); tx.objectStore(name).put(val); tx.oncomplete = () => res(); tx.onerror = () => rej(tx.error); tx.onabort = () => rej(tx.error); });
+const idbDel = (name, key) => S.mem ? Promise.resolve() : new Promise((res, rej) => { const tx = db.transaction(name, 'readwrite'); tx.objectStore(name).delete(key); tx.oncomplete = () => res(); tx.onerror = () => rej(tx.error); tx.onabort = () => rej(tx.error); });
+
+/* ---------- photos ---------- */
+const urlCache = new Map();
+function urlFor(id, kind, blob) { const k = id + kind; if (!urlCache.has(k)) urlCache.set(k, URL.createObjectURL(blob)); return urlCache.get(k); }
+function dropUrls(id) { ['t', 'p'].forEach(k => { const key = id + k; if (urlCache.has(key)) { URL.revokeObjectURL(urlCache.get(key)); urlCache.delete(key); } }); }
+function loadImage(file) {
+  return new Promise((res, rej) => {
+    const url = URL.createObjectURL(file); const img = new Image();
+    img.onload = () => { URL.revokeObjectURL(url); res(img); };
+    img.onerror = () => { URL.revokeObjectURL(url); rej(new Error('image')); };
+    img.src = url;
+  });
+}
+const toBlob = (c, type, q) => new Promise(res => c.toBlob(res, type, q));
+async function processPhoto(file) {
+  const img = await loadImage(file);
+  const mk = async (max, q) => {
+    const s = Math.min(1, max / Math.max(img.naturalWidth, img.naturalHeight));
+    const c = document.createElement('canvas');
+    c.width = Math.max(1, Math.round(img.naturalWidth * s)); c.height = Math.max(1, Math.round(img.naturalHeight * s));
+    c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
+    return toBlob(c, 'image/jpeg', q);
+  };
+  return {photo: await mk(1800, 0.72), thumb: await mk(220, 0.7)};
+}
+
+/* ---------- helpers ---------- */
+let toastTimer = null;
+function toast(msg, ms = 2400) { const t = $('#toast'); t.textContent = msg; t.hidden = false; clearTimeout(toastTimer); toastTimer = setTimeout(() => { t.hidden = true; }, ms); }
+function hideToast() { clearTimeout(toastTimer); $('#toast').hidden = true; }
+const jobDesc = num => { const j = S.jobs.find(x => x.number === num); return j ? j.desc : ''; };
+const byNum = (a, b) => a.number.localeCompare(b.number, undefined, {numeric:true});
+async function touchJob(num) {
+  let j = S.jobs.find(x => x.number === num);
+  if (!j) { j = {number: num, desc: '', lastUsed: 0}; S.jobs.push(j); }
+  j.lastUsed = Date.now();
+  try { await idbPut('jobs', j); } catch (e) { /* job list is a convenience */ }
+}
+
+/* ---------- sheets ---------- */
+let tempUrls = [];
+function openSheet(html, dismiss = true) {
+  S.dismiss = dismiss;
+  $('#panel').innerHTML = html;
+  $('#host').hidden = false;
+  document.body.classList.add('lock');
+  $('#panel').scrollTop = 0;
+}
+function closeSheet() {
+  $('#host').hidden = true; $('#panel').innerHTML = '';
+  document.body.classList.remove('lock');
+  tempUrls.forEach(u => URL.revokeObjectURL(u)); tempUrls = [];
+}
+function armButton(btn, armedText, action) {
+  const orig = btn.textContent; let armed = false, timer = null;
+  btn.addEventListener('click', () => {
+    if (armed) { clearTimeout(timer); action(); return; }
+    armed = true; btn.textContent = armedText; btn.classList.add('armed');
+    timer = setTimeout(() => { armed = false; btn.textContent = orig; btn.classList.remove('armed'); }, 4000);
+  });
+}
+
+/* ---------- job picker ---------- */
+function mountPicker(el, initial, onChange) {
+  let sel = initial || '';
+  el.innerHTML = '<div class="pk-sel" hidden></div><div class="pk-find"><input class="pk-in" type="text" placeholder="Type a job number or customer" autocomplete="off" autocapitalize="characters" spellcheck="false" aria-label="Job number"><div class="pk-recent"></div><div class="pk-res"></div><p class="pk-help" hidden></p></div>';
+  const selBox = $('.pk-sel', el), find = $('.pk-find', el), inp = $('.pk-in', el), rec = $('.pk-recent', el), res = $('.pk-res', el), help = $('.pk-help', el);
+  function set(v) { sel = v; onChange(v); paint(); }
+  function paint() {
+    if (sel) {
+      const d = jobDesc(sel);
+      selBox.hidden = false; find.hidden = true;
+      selBox.innerHTML = '<span class="pk-num">' + esc(sel) + '</span>' + (d ? '<span class="pk-desc">' + esc(d) + '</span>' : '') + '<button type="button" class="linkbtn" data-pk="__clear">Change</button>';
+      return;
+    }
+    selBox.hidden = true; find.hidden = false;
+    const raw = inp.value.trim().toLowerCase();
+    const recent = raw ? [] : S.jobs.filter(j => j.lastUsed).sort((a, b) => b.lastUsed - a.lastUsed).slice(0, 6);
+    rec.innerHTML = recent.length ? '<div class="pk-lab">Recent jobs</div><div class="chips">' + recent.map(j => '<button type="button" class="jchip" data-pk="' + esc(j.number) + '">' + esc(j.number) + '</button>').join('') + '</div>' : '';
+    const matches = raw ? S.jobs.filter(j => (j.number + ' ' + j.desc).toLowerCase().includes(raw)).sort(byNum).slice(0, 8) : [];
+    let h = matches.map(j => '<button type="button" data-pk="' + esc(j.number) + '"><b>' + esc(j.number) + '</b><small>' + esc(j.desc) + '</small></button>').join('');
+    const typed = normJob(inp.value);
+    if (raw && !S.jobs.some(j => j.number === typed)) h += '<button type="button" data-pk="' + esc(typed) + '">Use “' + esc(typed) + '” as a new job</button>';
+    res.innerHTML = h;
+    if (!raw && !recent.length) {
+      help.hidden = false;
+      help.textContent = S.jobs.length ? 'Start typing to search your ' + S.jobs.length + ' jobs.' : 'Type the job number. Sync from Timecard on the Jobs tab to pick from a list next time.';
+    } else help.hidden = true;
+  }
+  el.addEventListener('click', e => {
+    const b = e.target.closest('[data-pk]'); if (!b) return;
+    const v = b.dataset.pk;
+    if (v === '__clear') { inp.value = ''; set(''); inp.focus(); } else set(v);
+  });
+  inp.addEventListener('input', paint);
+  paint();
+  return {get: () => sel};
+}
+
+/* ---------- receipt sheet (new + edit) ---------- */
+function openReceiptSheet({rec = null, photo = null, thumb = null}) {
+  const isNew = !rec;
+  let previewUrl;
+  if (isNew) { previewUrl = URL.createObjectURL(photo); tempUrls.push(previewUrl); }
+  else previewUrl = urlFor(rec.id, 'p', rec.photo);
+  const v = rec || {date: todayStr(), amount: null, merchant: '', note: '', job: ''};
+  openSheet(
+    '<div class="shead"><h3>' + (isNew ? 'New receipt' : 'Receipt') + '</h3><button class="x" data-close aria-label="Close">×</button></div>' +
+    '<button class="pv" type="button" data-view aria-label="View receipt full size"><img src="' + previewUrl + '" alt="Receipt photo"><span>View full size</span></button>' +
+    '<div class="field"><span class="lab">Job</span><div id="picker"></div></div>' +
+    '<div class="two"><label class="field"><span class="lab">Amount</span><input id="fAmt" inputmode="decimal" placeholder="0.00" value="' + (v.amount == null ? '' : esc(v.amount)) + '"></label>' +
+    '<label class="field"><span class="lab">Date</span><input id="fDate" type="date" value="' + esc(v.date) + '"></label></div>' +
+    '<label class="field"><span class="lab">What was it for?</span><input id="fNote" placeholder="Future you will thank you" value="' + esc(v.note) + '" autocomplete="off"></label>' +
+    '<label class="field"><span class="lab">Store</span><input id="fMer" placeholder="Optional" value="' + esc(v.merchant) + '" autocomplete="off"></label>' +
+    '<div class="actions"><button class="btn" id="rSave"></button>' + (isNew ? '<button class="btn ghost sm" data-close>Discard</button>' : '<button class="btn danger sm" id="rDel">Delete</button>') + '</div>',
+    !isNew
+  );
+  let jobVal = v.job || '';
+  const saveBtn = $('#rSave');
+  const label = () => { saveBtn.textContent = jobVal ? 'Save' : (isNew ? 'Save, add job later' : 'Save'); };
+  mountPicker($('#picker'), jobVal, val => { jobVal = val; label(); });
+  label();
+
+  saveBtn.addEventListener('click', async () => {
+    const job = normJob(jobVal);
+    const a = parseFloat(String($('#fAmt').value).replace(/[^0-9.\-]/g, ''));
+    const r = isNew ? {id: 'r' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6), created: Date.now(), photo, thumb, checked: false} : rec;
+    Object.assign(r, {
+      date: $('#fDate').value || todayStr(),
+      amount: isNaN(a) ? null : Math.round(a * 100) / 100,
+      merchant: $('#fMer').value.trim(),
+      note: $('#fNote').value.trim(),
+      job
+    });
+    try { await idbPut('receipts', r); } catch (e) { toast('Couldn’t save. Phone storage may be full.', 4000); return; }
+    if (isNew) S.receipts.push(r);
+    if (job) await touchJob(job);
+    S.month = monthOf(r.date);
+    closeSheet();
+    toast(job ? 'Saved to ' + job : 'Saved. It still needs a job.');
+    renderAll();
+  });
+
+  if (!isNew) {
+    armButton($('#rDel'), 'Tap again to delete', async () => {
+      try { await idbDel('receipts', rec.id); } catch (e) { toast('Couldn’t delete that.'); return; }
+      S.receipts = S.receipts.filter(x => x.id !== rec.id);
+      dropUrls(rec.id); closeSheet(); toast('Receipt deleted'); renderAll();
+    });
+  }
+}
+
+/* ---------- jobs sheets ---------- */
+function parseJobs(text) {
+  const out = [];
+  const lines = text.split(/\r?\n/);
+  lines.forEach((line, i) => {
+    const l = line.trim(); if (!l) return;
+    if (i === 0 && /^"?job\s*(number|#|no)/i.test(l)) return;
+    let num, desc = '', m = l.match(/^([^\t,;]+)[\t,;]\s*(.*)$/);
+    if (m) { num = m[1]; desc = m[2]; }
+    else { const m2 = l.match(/^(\S+)\s+(.*)$/); if (m2) { num = m2[1]; desc = m2[2]; } else num = l; }
+    num = normJob(num.replace(/^"|"$/g, ''));
+    desc = desc.replace(/^"|"$/g, '').trim();
+    if (num) out.push({number: num, desc});
+  });
+  return out;
+}
+function openAddJobs() {
+  openSheet(
+    '<div class="shead"><h3>Add job numbers</h3><button class="x" data-close aria-label="Close">×</button></div>' +
+    '<p class="muted">One job per line. Paste a whole column from a spreadsheet if you have one. Add a description after a comma or tab if you want it, like ABC12345-Q1187, Library AV.</p>' +
+    '<textarea class="big" id="jText" placeholder="ABC12345-Q1187&#10;MDE30112-Q1201, Hallway paging" autocapitalize="characters" spellcheck="false"></textarea>' +
+    '<div class="actions"><button class="btn" id="jAdd">Add to list</button><button class="btn ghost sm" data-close>Cancel</button></div>'
+  );
+  $('#jAdd').addEventListener('click', async () => {
+    const list = parseJobs($('#jText').value);
+    if (!list.length) { toast('Type or paste at least one job number.'); return; }
+    let added = 0, updated = 0;
+    for (const it of list) {
+      let j = S.jobs.find(x => x.number === it.number);
+      if (!j) { j = {number: it.number, desc: it.desc, lastUsed: 0}; S.jobs.push(j); added++; }
+      else if (it.desc && it.desc !== j.desc) { j.desc = it.desc; j.tc = false; updated++; }
+      else continue;
+      try { await idbPut('jobs', j); } catch (e) { toast('Couldn’t save the list. Phone storage may be full.', 4000); break; }
+    }
+    closeSheet();
+    toast('Added ' + added + ' ' + plural(added, 'job', 'jobs') + (updated ? ', updated ' + updated : ''));
+    renderAll();
+  });
+}
+function openJob(num) {
+  const j = S.jobs.find(x => x.number === num); if (!j) return;
+  const n = S.receipts.filter(r => r.job === num).length;
+  openSheet(
+    '<div class="shead"><h3>' + esc(num) + '</h3><button class="x" data-close aria-label="Close">×</button></div>' +
+    '<label class="field"><span class="lab">Description</span><input id="jDesc" value="' + esc(j.desc) + '" placeholder="Customer or project" autocomplete="off"></label>' +
+    '<p class="muted">' + n + ' ' + plural(n, 'receipt', 'receipts') + ' on this job.</p>' +
+    '<div class="actions"><button class="btn" id="jSave">Save</button>' + (n ? '<button class="btn ghost sm" data-act="seejob" data-n="' + esc(num) + '">See receipts</button>' : '') + '</div>' +
+    '<button class="dangerlink" id="jDel">Remove from job list</button>'
+  );
+  $('#jSave').addEventListener('click', async () => {
+    j.desc = $('#jDesc').value.trim();
+    try { await idbPut('jobs', j); } catch (e) { toast('Couldn’t save that.'); return; }
+    closeSheet(); toast('Saved'); renderAll();
+  });
+  armButton($('#jDel'), 'Tap again to remove (receipts stay)', async () => {
+    try { await idbDel('jobs', num); } catch (e) { toast('Couldn’t remove that.'); return; }
+    S.jobs = S.jobs.filter(x => x.number !== num);
+    closeSheet(); toast('Removed ' + num); renderAll();
+  });
+}
+
+/* ---------- Timecard sync ---------- */
+const TC_URL = 'https://script.google.com/macros/s/AKfycbxFqakX3miOJEjJNRfB1pJaV4lOWK-bdOUKekQ_mU0lp59lmB2fDHUOnu93y5yv7kkB/exec';
+const TC_KEY = 'tc-link';
+const tcLoad = () => { try { return JSON.parse(localStorage.getItem(TC_KEY) || 'null') || {}; } catch (e) { return {}; } };
+const tcSave = o => { try { localStorage.setItem(TC_KEY, JSON.stringify(o)); } catch (e) {} };
+function agoStr(t) {
+  const m = Math.round((Date.now() - t) / 60000);
+  if (m < 1) return 'just now';
+  if (m < 60) return m + ' min ago';
+  const h = Math.round(m / 60);
+  if (h < 24) return h + ' ' + plural(h, 'hour', 'hours') + ' ago';
+  const d = Math.round(h / 24);
+  return d + ' ' + plural(d, 'day', 'days') + ' ago';
+}
+async function tcCall(payload) {
+  const ctl = new AbortController(); const timer = setTimeout(() => ctl.abort(), 25000);
+  try {
+    const r = await fetch(TC_URL, {method:'POST', headers:{'Content-Type':'text/plain;charset=utf-8'}, body: JSON.stringify(payload), signal: ctl.signal, redirect:'follow'});
+    const out = await r.json();
+    if (out && out.error) { const err = new Error(String(out.error).replace(/^AUTH:\s*/, '')); err.auth = /^AUTH:/.test(String(out.error)); throw err; }
+    return out;
+  } catch (e) {
+    if (e.auth !== undefined) throw e;
+    throw new Error('Couldn’t reach Timecard. Check your connection and try again.');
+  } finally { clearTimeout(timer); }
+}
+async function tcMerge(list) {
+  let added = 0, updated = 0;
+  for (const t of list) {
+    const num = normJob(t.JobNo); if (!num) continue;
+    const desc = [t.CustomerName || t.Customer, t.Description].filter(Boolean).join(' - ');
+    let j = S.jobs.find(x => x.number === num);
+    if (!j) { j = {number: num, desc, lastUsed: 0, tc: true}; S.jobs.push(j); added++; }
+    else if (j.tc || !j.desc) { if (j.desc !== desc) updated++; j.desc = desc; j.tc = true; }
+    else continue;
+    try { await idbPut('jobs', j); } catch (e) { /* list still works this session */ }
+  }
+  return {added, updated};
+}
+async function tcSync(silent) {
+  const L = tcLoad();
+  if (!L.token) { if (!silent) openTcSignIn(); return; }
+  if (!silent) toast('Syncing from Timecard…', 8000);
+  try {
+    const out = await tcCall({action: 'jobs', token: L.token});
+    if (out.token) L.token = out.token;
+    const m = await tcMerge(out.jobs || []);
+    L.last = Date.now(); tcSave(L);
+    renderAll();
+    if (!silent) toast(m.added ? 'Added ' + m.added + ' new ' + plural(m.added, 'job', 'jobs') + ' from Timecard' : 'Job list is up to date', 3000);
+  } catch (e) {
+    if (e.auth) { L.token = ''; tcSave(L); renderAll(); if (!silent) { hideToast(); openTcSignIn(); } }
+    else if (!silent) toast(e.message, 4000);
+  }
+}
+async function openTcSignIn() {
+  const L = tcLoad();
+  openSheet(
+    '<div class="shead"><h3>Sign in to Timecard</h3><button class="x" data-close aria-label="Close">×</button></div>' +
+    '<p class="muted">Use your own Timecard name and PIN. The PIN goes to Timecard only. It isn’t saved in this app.</p>' +
+    '<label class="field"><span class="lab">Name</span><select id="tcName"><option value="">Loading names…</option></select></label>' +
+    '<label class="field"><span class="lab">PIN</span><input id="tcPin" type="password" inputmode="numeric" autocomplete="off" placeholder="Your PIN"></label>' +
+    '<div class="actions"><button class="btn" id="tcGo">Sign in and sync</button><button class="btn ghost sm" data-close>Cancel</button></div>'
+  );
+  const sel = $('#tcName');
+  tcCall({action: 'names'}).then(out => {
+    if (!$('#tcName')) return;
+    const names = (out.names || []).slice().sort((a, b) => String(a.name).localeCompare(String(b.name)));
+    sel.innerHTML = '<option value="">Choose your name</option>' + names.map(n => '<option value="' + esc(n.id) + '">' + esc(n.name) + '</option>').join('');
+    if (L.empId) sel.value = L.empId;
+  }).catch(e => { if ($('#tcName')) { sel.innerHTML = '<option value="">Couldn’t load names</option>'; toast(e.message, 4000); } });
+  const go = $('#tcGo');
+  go.addEventListener('click', async () => {
+    const empId = sel.value, pin = $('#tcPin').value.trim();
+    if (!empId) { toast('Choose your name first.'); return; }
+    if (!pin) { toast('Enter your PIN.'); return; }
+    go.disabled = true; go.textContent = 'Signing in…';
+    try {
+      const out = await tcCall({action: 'login', empId, pin});
+      const name = (out.emp && out.emp.name) || sel.options[sel.selectedIndex].text;
+      const m = await tcMerge(out.jobs || []);
+      tcSave({empId, name, token: out.token || '', last: Date.now()});
+      closeSheet(); renderAll();
+      toast('Signed in. ' + (m.added ? m.added + ' ' + plural(m.added, 'job', 'jobs') + ' added.' : 'Job list is up to date.'), 3200);
+    } catch (e) {
+      go.disabled = false; go.textContent = 'Sign in and sync';
+      toast(e.message, 4000);
+    }
+  });
+}
+
+/* ---------- export ---------- */
+function openExport() {
+  const list = baseList().slice().sort((a, b) => a.date.localeCompare(b.date) || a.created - b.created);
+  if (!list.length) { toast('Nothing to export here yet.'); return; }
+  const clean = s => String(s == null ? '' : s).replace(/[\t\r\n]+/g, ' ').trim();
+  const makeSheet = () => ['Date\tStore\tAmount\tJob\tWhat for\tChecked off'].concat(list.map(r => [r.date, clean(r.merchant), r.amount == null ? '' : r.amount.toFixed(2), r.job, clean(r.note), r.checked ? 'Yes' : ''].join('\t'))).join('\n');
+  const makeText = () => {
+    const lines = list.map(r => [shortDate(r.date), clean(r.merchant) || 'Receipt', r.amount == null ? '' : money(r.amount), r.job || 'NO JOB', clean(r.note)].filter(Boolean).join('   '));
+    const tot = {};
+    list.forEach(r => { const k = r.job || 'No job'; tot[k] = (tot[k] || 0) + (r.amount || 0); });
+    const sum = Object.keys(tot).sort().map(k => k + ': ' + money(tot[k]));
+    return lines.join('\n') + '\n\nTotals by job\n' + sum.join('\n') + '\nAll: ' + money(list.reduce((s, r) => s + (r.amount || 0), 0));
+  };
+  let mode = 'sheet';
+  openSheet(
+    '<div class="shead"><h3>Export</h3><button class="x" data-close aria-label="Close">×</button></div>' +
+    '<p class="muted">' + (S.q.trim() ? 'Search results' : monthLabel(S.month)) + ', ' + list.length + ' ' + plural(list.length, 'receipt', 'receipts') + '. Copy it, then paste into Excel, an email or a note.</p>' +
+    '<div class="controls"><div class="seg"><button data-em="sheet" aria-pressed="true">For Excel</button><button data-em="text" aria-pressed="false">Plain text</button></div></div>' +
+    '<textarea class="big out" id="exOut" readonly></textarea>' +
+    '<div class="actions"><button class="btn" id="exCopy">Copy</button><button class="btn ghost sm" data-close>Done</button></div>'
+  );
+  const ta = $('#exOut');
+  const fill = () => { ta.value = mode === 'sheet' ? makeSheet() : makeText(); };
+  fill();
+  $('#panel').addEventListener('click', e => {
+    const b = e.target.closest('[data-em]'); if (!b) return;
+    mode = b.dataset.em;
+    document.querySelectorAll('[data-em]').forEach(x => x.setAttribute('aria-pressed', String(x === b)));
+    fill();
+  });
+  $('#exCopy').addEventListener('click', async () => {
+    try { await navigator.clipboard.writeText(ta.value); toast('Copied'); }
+    catch (e) {
+      ta.focus(); ta.select();
+      let ok = false; try { ok = document.execCommand('copy'); } catch (e2) {}
+      toast(ok ? 'Copied' : 'Text is selected. Press and hold to copy.', 3200);
+    }
+  });
+}
+
+/* ---------- receipts view ---------- */
+function baseList() {
+  const q = S.q.trim().toLowerCase();
+  if (q) return S.receipts.filter(r => [r.merchant, r.job, r.note, jobDesc(r.job), r.amount == null ? '' : String(r.amount)].join(' ').toLowerCase().includes(q));
+  return S.receipts.filter(r => monthOf(r.date) === S.month);
+}
+const sortRecent = (a, b) => b.date.localeCompare(a.date) || b.created - a.created;
+function rowHTML(r) {
+  const t = urlFor(r.id, 't', r.thumb);
+  const tag = r.job ? '<span class="jobtag">' + esc(r.job) + '</span>' : '<span class="stamp">Needs job</span>';
+  return '<div class="row"><button class="rowmain" data-open="' + esc(r.id) + '" aria-label="Open receipt' + (r.merchant ? ' from ' + esc(r.merchant) : '') + '">' +
+    '<img class="thumb" src="' + t + '" alt="">' +
+    '<span class="mid"><div class="t1">' + (r.merchant ? esc(r.merchant) : 'Receipt') + '</div>' +
+    (r.note ? '<div class="t2">' + esc(r.note) + '</div>' : '') +
+    '<div class="t3">' + tag + '<span>' + shortDate(r.date) + '</span></div></span>' +
+    (r.amount == null ? '<span class="amt none">no amount</span>' : '<span class="amt">' + money(r.amount) + '</span>') +
+    '</button><button class="tick" data-tick="' + esc(r.id) + '" aria-pressed="' + (r.checked ? 'true' : 'false') + '" aria-label="Checked off on statement"><i>' + ICON.check + '</i></button></div>';
+}
+function renderR() {
+  const q = S.q.trim();
+  const base = baseList();
+  const total = base.reduce((s, r) => s + (r.amount || 0), 0);
+  const needs = base.filter(r => !r.job).length;
+  const checked = base.filter(r => r.checked).length;
+  let list = (S.needs ? base.filter(r => !r.job) : base).slice().sort(sortRecent);
+  let h = S.mem ? '<p class="warn">Storage isn’t available in this browser, so receipts will be lost when you close this page.</p>' : '';
+
+  if (!S.receipts.length && !q) {
+    h += '<div class="empty"><h3>No receipts yet</h3><p>Snap one right after you buy something. Pick the job while it’s fresh and you’re done.</p>' +
+      (S.jobs.length ? '' : '<p>Add your job numbers first and you can pick them instead of typing.</p><button class="linkbtn" data-act="addjobs">Add job numbers</button>') + '</div>';
+    $('#rDyn').innerHTML = h; return;
+  }
+
+  if (q) h += '<div class="monthnav"><h2>Search results</h2><button class="linkbtn" data-act="clearq">Clear search</button></div>';
+  else h += '<div class="monthnav"><button class="mbtn" data-m="-1" aria-label="Previous month">' + ICON.chevL + '</button><h2>' + monthLabel(S.month) + '</h2><button class="mbtn" data-m="1" aria-label="Next month">' + ICON.chevR + '</button></div>';
+
+  if (base.length) {
+    h += '<p class="sum"><strong>' + money(total) + '</strong> on ' + base.length + ' ' + plural(base.length, 'receipt', 'receipts') + '. ' + checked + ' checked off' +
+      (needs ? ', ' + needs + ' ' + plural(needs, 'needs', 'need') + ' a job' : '') + '.</p>';
+    if (!checked) h += '<p class="hint">Tap the circle on a receipt to check it off when you find it on your statement.</p>';
+    h += '<div class="controls"><div class="seg"><button data-group="date" aria-pressed="' + (S.group === 'date') + '">By date</button><button data-group="job" aria-pressed="' + (S.group === 'job') + '">By job</button></div>' +
+      (needs ? '<button class="chip" data-act="needs" aria-pressed="' + S.needs + '">Needs a job</button>' : '') +
+      '<button class="linkbtn push" data-act="export">Export</button></div>';
+  }
+
+  if (!base.length) {
+    h += '<div class="empty"><h3>' + (q ? 'Nothing matches' : 'Nothing in ' + monthLabel(S.month)) + '</h3><p>' + (q ? 'Try a job number, a store, or a word from the note.' : 'Receipts show up here by the date on them.') + '</p></div>';
+  } else if (!list.length) {
+    h += '<div class="empty"><h3>All receipts have a job</h3><p>Nothing left to assign.</p></div>';
+  } else if (S.group === 'date') {
+    h += '<div class="ledger">' + list.map(rowHTML).join('') + '</div>';
+  } else {
+    const groups = {};
+    list.forEach(r => { (groups[r.job] = groups[r.job] || []).push(r); });
+    const keys = Object.keys(groups).sort((a, b) => a === '' ? -1 : b === '' ? 1 : a.localeCompare(b, undefined, {numeric:true}));
+    keys.forEach(k => {
+      const g = groups[k], sub = g.reduce((s, r) => s + (r.amount || 0), 0);
+      h += '<div class="ghead">' + (k ? '<span class="gn">' + esc(k) + '</span><span class="gd">' + esc(jobDesc(k)) + '</span>' : '<span class="stamp">Needs job</span><span class="gd"></span>') + '<span class="gs">' + money(sub) + '</span></div>';
+      h += '<div class="ledger">' + g.map(rowHTML).join('') + '</div>';
+    });
+  }
+  $('#rDyn').innerHTML = h;
+}
+
+/* ---------- jobs view ---------- */
+function renderJ() {
+  const q = S.jq.trim().toLowerCase();
+  const counts = {};
+  S.receipts.forEach(r => { if (r.job) counts[r.job] = (counts[r.job] || 0) + 1; });
+  const list = S.jobs.filter(j => !q || (j.number + ' ' + j.desc).toLowerCase().includes(q)).sort(byNum);
+  let h = '<div class="monthnav"><h2>' + S.jobs.length + ' ' + plural(S.jobs.length, 'job', 'jobs') + '</h2><button class="linkbtn" data-act="addjobs">Add job numbers</button></div>';
+  const L = tcLoad();
+  h += '<div class="controls"><button class="chip" data-act="tcsync">Sync from Timecard</button>' +
+    (L.token ? '<span class="muted" style="margin:0">Synced ' + (L.last ? agoStr(L.last) : 'earlier') + (L.name ? ' as ' + esc(L.name) : '') + '</span><button class="linkbtn push" data-act="tcout">Sign out</button>' : '') + '</div>';
+  if (!S.jobs.length) {
+    h += '<div class="empty"><h3>Your job list is empty</h3><p>Tap Sync from Timecard, or paste job numbers with Add job numbers, one per line.</p></div>';
+  } else if (!list.length) {
+    h += '<div class="empty"><p>No jobs match that search.</p></div>';
+  } else {
+    h += '<div class="ledger" style="margin-top:10px">' + list.map(j => '<button class="jrow" data-job="' + esc(j.number) + '"><span class="jn">' + esc(j.number) + '</span><span class="jd">' + esc(j.desc) + '</span>' + (counts[j.number] ? '<span class="jc">' + counts[j.number] + ' ' + plural(counts[j.number], 'receipt', 'receipts') + '</span>' : '') + '</button>').join('') + '</div>';
+  }
+  $('#jDyn').innerHTML = h;
+}
+
+function renderAll() { renderR(); renderJ(); }
+function setTab(t) {
+  S.tab = t;
+  $('#vReceipts').hidden = t !== 'receipts'; $('#vJobs').hidden = t !== 'jobs';
+  document.querySelectorAll('.tab').forEach(b => b.setAttribute('aria-selected', String(b.dataset.tab === t)));
+  window.scrollTo(0, 0);
+}
+
+/* ---------- events ---------- */
+document.addEventListener('click', e => {
+  const el = e.target.closest('[data-open],[data-tick],[data-m],[data-group],[data-act],[data-job],[data-tab],[data-close],[data-view],[data-vclose]');
+  if (!el) return;
+  const d = el.dataset;
+  if (d.open) { const r = S.receipts.find(x => x.id === d.open); if (r) openReceiptSheet({rec: r}); }
+  else if (d.tick) {
+    const r = S.receipts.find(x => x.id === d.tick); if (!r) return;
+    r.checked = !r.checked;
+    idbPut('receipts', r).catch(() => toast('Couldn’t save that.'));
+    renderR();
+  }
+  else if (d.m) { S.month = shiftMonth(S.month, Number(d.m)); renderR(); }
+  else if (d.group) { S.group = d.group; renderR(); }
+  else if (d.job) openJob(d.job);
+  else if (d.tab) setTab(d.tab);
+  else if (d.close !== undefined) { if (!el.classList.contains('backdrop') || S.dismiss) closeSheet(); }
+  else if (d.view !== undefined) { $('#viewer img').src = $('.pv img').src; $('#viewer').hidden = false; }
+  else if (d.vclose !== undefined) { $('#viewer').hidden = true; }
+  else if (d.act) {
+    switch (d.act) {
+      case 'snap': $('#cam').click(); break;
+      case 'lib': $('#lib').click(); break;
+      case 'needs': S.needs = !S.needs; renderR(); break;
+      case 'clearq': S.q = ''; $('#q').value = ''; renderR(); break;
+      case 'export': openExport(); break;
+      case 'addjobs': openAddJobs(); break;
+      case 'tcsync': tcSync(false); break;
+      case 'tcout': { const L2 = tcLoad(); L2.token = ''; tcSave(L2); toast('Signed out of Timecard'); renderJ(); break; }
+      case 'seejob': S.q = d.n; $('#q').value = d.n; S.needs = false; closeSheet(); setTab('receipts'); renderR(); break;
+    }
+  }
+});
+document.addEventListener('keydown', e => {
+  if (e.key !== 'Escape') return;
+  if (!$('#viewer').hidden) $('#viewer').hidden = true;
+  else if (!$('#host').hidden && S.dismiss) closeSheet();
+});
+$('#q').addEventListener('input', e => { S.q = e.target.value; renderR(); });
+$('#jq').addEventListener('input', e => { S.jq = e.target.value; renderJ(); });
+
+async function onPick(e) {
+  const f = e.target.files && e.target.files[0];
+  e.target.value = '';
+  if (!f) return;
+  toast('Reading photo…', 8000);
+  try {
+    const {photo, thumb} = await processPhoto(f);
+    hideToast();
+    if (!$('#host').hidden) closeSheet();
+    openReceiptSheet({photo, thumb});
+  } catch (err) { toast('Couldn’t read that photo. Try again.', 3500); }
+}
+$('#cam').addEventListener('change', onPick);
+$('#lib').addEventListener('change', onPick);
+
+
+/* ---------- PWA ---------- */
+if ('serviceWorker' in navigator) {
+  window.addEventListener('load', () => { navigator.serviceWorker.register('./sw.js').catch(() => {}); });
+}
+if (navigator.storage && navigator.storage.persist) { navigator.storage.persist().catch(() => {}); }
+
+/* ---------- start ---------- */
+(async function init() {
+  try {
+    db = await openDB();
+    S.receipts = await idbAll('receipts');
+    S.jobs = await idbAll('jobs');
+  } catch (e) { S.mem = true; }
+  if (S.receipts.length && !S.receipts.some(r => monthOf(r.date) === S.month)) {
+    S.month = monthOf(S.receipts.slice().sort(sortRecent)[0].date);
+  }
+  renderAll();
+  const L0 = tcLoad();
+  if (L0.token && navigator.onLine !== false && (!L0.last || Date.now() - L0.last > 6 * 3600 * 1000)) tcSync(true);
+})();
+})();
+</script>
+</body>
+</html>
