@@ -90,6 +90,7 @@ button:focus-visible,input:focus-visible,textarea:focus-visible,select:focus-vis
 .stamp{display:inline-block;border:2px solid var(--stamp);color:var(--stamp);background:var(--stampbg);border-radius:4px;padding:0 7px;font:700 14px/1.35 "Zilla Slab",Rockwell,Georgia,serif;transform:rotate(-3deg)}
 .amt{margin-left:10px;font:700 18px "Zilla Slab",Rockwell,Georgia,serif;font-variant-numeric:tabular-nums;white-space:nowrap}
 .amt.none{font:500 14px Barlow,system-ui,sans-serif;color:var(--ink2)}
+.nophoto{width:48px;height:58px;flex:none;display:grid;place-items:center;border:2px dashed var(--rule);color:var(--ink2);font-size:12px;font-weight:600;text-align:center;line-height:1.1;transform:rotate(-1.5deg)}
 .tick{width:52px;height:64px;flex:none;display:grid;place-items:center;background:none;border:0}
 .tick i{width:28px;height:28px;border-radius:50%;border:2px solid var(--ink2);display:grid;place-items:center;color:transparent}
 .tick[aria-pressed="true"] i{background:var(--green);border-color:var(--green);color:var(--on-green)}
@@ -115,6 +116,7 @@ button:focus-visible,input:focus-visible,textarea:focus-visible,select:focus-vis
 .snap{display:flex;align-items:center;justify-content:center;gap:10px;width:100%;max-width:532px;min-height:62px;border:0;border-radius:14px;
   background:var(--green);color:var(--on-green);font:700 22px "Zilla Slab",Rockwell,Georgia,serif;box-shadow:0 3px 0 rgba(0,0,0,.28)}
 .snap:active{transform:translateY(2px);box-shadow:0 1px 0 rgba(0,0,0,.28)}
+.alt{display:flex;gap:6px;justify-content:center;flex-wrap:wrap}
 .photos{border:0;background:none;color:var(--ink2);font-weight:600;font-size:15px;padding:8px 14px;text-decoration:underline;text-underline-offset:3px}
 .vh{position:absolute;width:1px;height:1px;opacity:0;pointer-events:none}
 
@@ -202,7 +204,7 @@ textarea.out{font:14px/1.45 ui-monospace,Menlo,Consolas,monospace;min-height:240
     <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 8h3l1.5-2h7L17 8h3a1 1 0 0 1 1 1v9a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V9a1 1 0 0 1 1-1z"/><circle cx="12" cy="13" r="3.5"/></svg>
     Snap receipt
   </button>
-  <button class="photos" data-act="lib">Use a photo I already took</button>
+  <div class="alt"><button class="photos" data-act="lib">Use a saved photo</button><button class="photos" data-act="manual">No photo? Enter by hand</button></div>
 </div>
 
 <input id="cam" class="vh" type="file" accept="image/*" capture="environment" tabindex="-1" aria-hidden="true">
@@ -356,13 +358,13 @@ function mountPicker(el, initial, onChange) {
 /* ---------- receipt sheet (new + edit) ---------- */
 function openReceiptSheet({rec = null, photo = null, thumb = null}) {
   const isNew = !rec;
-  let previewUrl;
-  if (isNew) { previewUrl = URL.createObjectURL(photo); tempUrls.push(previewUrl); }
-  else previewUrl = urlFor(rec.id, 'p', rec.photo);
+  let previewUrl = '';
+  if (isNew) { if (photo) { previewUrl = URL.createObjectURL(photo); tempUrls.push(previewUrl); } }
+  else if (rec.photo) previewUrl = urlFor(rec.id, 'p', rec.photo);
   const v = rec || {date: todayStr(), amount: null, merchant: '', note: '', job: ''};
   openSheet(
-    '<div class="shead"><h3>' + (isNew ? 'New receipt' : 'Receipt') + '</h3><button class="x" data-close aria-label="Close">×</button></div>' +
-    '<button class="pv" type="button" data-view aria-label="View receipt full size"><img src="' + previewUrl + '" alt="Receipt photo"><span>View full size</span></button>' +
+    '<div class="shead"><h3>' + (isNew ? (photo ? 'New receipt' : 'New receipt, no photo') : 'Receipt') + '</h3><button class="x" data-close aria-label="Close">×</button></div>' +
+    (previewUrl ? '<button class="pv" type="button" data-view aria-label="View receipt full size"><img src="' + previewUrl + '" alt="Receipt photo"><span>View full size</span></button>' : '') +
     '<div class="field"><span class="lab">Job</span><div id="picker"></div></div>' +
     '<div class="two"><label class="field"><span class="lab">Amount</span><input id="fAmt" inputmode="decimal" placeholder="0.00" value="' + (v.amount == null ? '' : esc(v.amount)) + '"></label>' +
     '<label class="field"><span class="lab">Date</span><input id="fDate" type="date" value="' + esc(v.date) + '"></label></div>' +
@@ -380,7 +382,7 @@ function openReceiptSheet({rec = null, photo = null, thumb = null}) {
   saveBtn.addEventListener('click', async () => {
     const job = normJob(jobVal);
     const a = parseFloat(String($('#fAmt').value).replace(/[^0-9.\-]/g, ''));
-    const r = isNew ? {id: 'r' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6), created: Date.now(), photo, thumb, checked: false} : rec;
+    const r = isNew ? {id: 'r' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6), created: Date.now(), photo: photo || null, thumb: thumb || null, checked: false} : rec;
     Object.assign(r, {
       date: $('#fDate').value || todayStr(),
       amount: isNaN(a) ? null : Math.round(a * 100) / 100,
@@ -606,10 +608,10 @@ function baseList() {
 }
 const sortRecent = (a, b) => b.date.localeCompare(a.date) || b.created - a.created;
 function rowHTML(r) {
-  const t = urlFor(r.id, 't', r.thumb);
+  const t = r.thumb ? urlFor(r.id, 't', r.thumb) : '';
   const tag = r.job ? '<span class="jobtag">' + esc(r.job) + '</span>' : '<span class="stamp">Needs job</span>';
   return '<div class="row"><button class="rowmain" data-open="' + esc(r.id) + '" aria-label="Open receipt' + (r.merchant ? ' from ' + esc(r.merchant) : '') + '">' +
-    '<img class="thumb" src="' + t + '" alt="">' +
+    (t ? '<img class="thumb" src="' + t + '" alt="">' : '<span class="nophoto">No photo</span>') +
     '<span class="mid"><div class="t1">' + (r.merchant ? esc(r.merchant) : 'Receipt') + '</div>' +
     (r.note ? '<div class="t2">' + esc(r.note) + '</div>' : '') +
     '<div class="t3">' + tag + '<span>' + shortDate(r.date) + '</span></div></span>' +
@@ -713,6 +715,7 @@ document.addEventListener('click', e => {
     switch (d.act) {
       case 'snap': $('#cam').click(); break;
       case 'lib': $('#lib').click(); break;
+      case 'manual': openReceiptSheet({}); break;
       case 'needs': S.needs = !S.needs; renderR(); break;
       case 'clearq': S.q = ''; $('#q').value = ''; renderR(); break;
       case 'export': openExport(); break;
